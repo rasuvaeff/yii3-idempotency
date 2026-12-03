@@ -251,21 +251,47 @@ final readonly class IdempotencyMiddleware implements MiddlewareInterface
 
         try {
             [$captured, $response] = $this->captureResponse($response);
-
-            $this->storage->store(IdempotencyRecord::create(
+            $record = IdempotencyRecord::create(
                 key: $key,
                 fingerprint: $fingerprint,
                 response: $captured,
                 clock: $this->clock,
                 ttlSeconds: $this->ttlSeconds,
-            ));
+            );
         } catch (\Throwable $throwable) {
             $this->releaseQuietly($key);
 
             throw $throwable;
         }
 
+        $this->storeOrKeepTheClaim($record);
+
         return $response;
+    }
+
+    /**
+     * Stores the record of a request whose handler already succeeded.
+     *
+     * Its side effects are committed by now, so a storage failure here must
+     * neither turn the success into an error nor free the key: the client
+     * would retry under it and the handler would run a second time (#46).
+     * The write gets a second try; if that fails too the claim is left in
+     * place and the response goes out as it is. A duplicate is then answered
+     * 409 until the storage's claim TTL ends — the same window a crashed
+     * worker leaves — and a storage that stays down shows on the next
+     * request's `load()` or `claim()`.
+     */
+    private function storeOrKeepTheClaim(IdempotencyRecord $record): void
+    {
+        try {
+            $this->storage->store($record);
+        } catch (\Throwable) {
+            try {
+                $this->storage->store($record);
+            } catch (\Throwable) {
+                // deliberately swallowed — see above
+            }
+        }
     }
 
     /**

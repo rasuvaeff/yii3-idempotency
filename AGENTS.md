@@ -102,12 +102,22 @@ make release-check
   change, no new `IdempotencyRecord` field, so `-db` is unaffected. Everything
   else (`\Error`, `RetryableFailure`, `Bug` overrides, a renderer returning
   `null`) releases the claim and rethrows.
-- **A claim must never outlive the request that took it.** Only what the handler
+- **A claim must never outlive a request that failed.** Only what the handler
   throws is classified; a storage failure is never mistaken for a domain outcome,
-  and any failure inside the caching path (classifier, renderer, `store()`) is
-  caught, the claim released and the *original* throwable rethrown. Otherwise a
-  broken renderer answers every later request under that key with 409 until the
-  claim TTL expires — and forever in a storage without one.
+  and any failure inside the caching path of a thrown failure (classifier,
+  renderer, `store()`) is caught, the claim released and the *original*
+  throwable rethrown. Otherwise a broken renderer answers every later request
+  under that key with 409 until the claim TTL expires — and forever in a
+  storage without one.
+- **The one exception: a handler that succeeded keeps its claim** (#46). Once a
+  cacheable response exists, its side effects are committed; releasing the key
+  on a `store()` failure let the client's retry run them a second time.
+  `store()` gets a second try, and if that fails too the response is returned
+  and the claim stays until the storage's own claim deadline. Never turn this
+  back into release-and-rethrow, and never rethrow while keeping the claim —
+  the client then retries past the deadline and the duplicate is only
+  delayed. A failure while *capturing* the response (reading its body) still
+  releases and rethrows, as before #46 — that path was not changed.
 - Scoping lives in the middleware: `process()` applies
   `$scopeResolver->resolve($request)->apply($key)` before touching storage, so
   the storage key is `sha256(scope . "\0" . key)`. Hashing rather than prefixing
