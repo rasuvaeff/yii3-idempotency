@@ -63,6 +63,7 @@ $middleware = new IdempotencyMiddleware(
 | Same key + same payload, different caller | Handler processes again — the two callers never share a record |
 | Non-2xx handler response (3xx/4xx/5xx) | Response NOT stored — claim released, client may retry with the same key. Exception: 3xx statuses listed in `cacheableRedirectStatuses` are stored and replayed like a success |
 | Handler throws, no `DomainFailureRenderer` | Claim released, throwable rethrown — retry re-runs the handler |
+| Handler succeeded, but `store()` throws | `store()` is tried once more; if it fails again, the handler's response is still returned and the claim is **kept** — the side effects are committed, so freeing the key would run them twice on retry. A duplicate gets 409 until the storage's claim deadline passes, after which the key is processed as new — the same window a crashed worker leaves. The storage failure is not reported; a storage that stays down fails the next request in `load()`/`claim()` |
 | Handler throws a domain failure, renderer configured | Rendered response stored and replayed like a success (see below) |
 | Non-configured method (e.g. `GET`, `DELETE`) | Passes through untouched — idempotency applies only to `methods` (default POST/PUT/PATCH) |
 | Expired record | Request processed as new |
