@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.3 — 2026-12-04
 
 - Fixed: when the handler returned a cacheable response but `IdempotencyStorage::store()` threw, the middleware released the claim and rethrew, so the client's retry under the same key ran the handler — and its side effects — a second time (#46). `store()` is now tried once more; if it fails again, the handler's response is returned and the claim is kept until the storage's claim deadline, the same window a crashed worker leaves. Found by a deterministic simulation (rasuvaeff/property-testing-sim) in yii3-idempotency-db.
 
