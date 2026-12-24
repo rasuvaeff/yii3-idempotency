@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 — 2026-12-24
 
 - **Breaking: the middleware moved to `rasuvaeff/idempotency`.** Every class of this package — `IdempotencyMiddleware`, the key extractors, the scope resolvers, `IdempotencyStorage` and the rest — now lives in the framework-agnostic `rasuvaeff/idempotency` under `Rasuvaeff\Idempotency` (was `Rasuvaeff\Yii3Idempotency`). This package keeps the Yii3 config-plugin wiring and requires the new one. Replace the namespace in your code; there are no class aliases. The params key `rasuvaeff/yii3-idempotency`, its keys and the bound DI keys are unchanged, and so are stored records. `rasuvaeff/yii3-idempotency-db` 4.0 and `rasuvaeff/yii3-idempotency-redis` 2.0 must be raised in the same update. See `UPGRADE.md`.
 - **Changed (in `rasuvaeff/idempotency`):** a handler that finishes after its claim was taken over — it ran longer than the storage's claim TTL — now gets `409 Conflict` instead of its own response, so one key never answers with two different results. The storage contract changed with it (`claim()` returns a claim object); see the upgrade guide of `rasuvaeff/idempotency` if you implement `IdempotencyStorage` yourself.
