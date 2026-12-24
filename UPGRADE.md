@@ -1,3 +1,35 @@
+# Upgrade to 3.0
+
+The middleware moved to the framework-agnostic package `rasuvaeff/idempotency`.
+This package now holds only the Yii3 configuration and requires the new one.
+
+1. Upgrade to 2.3.3 first if you are on an older version (see below for 2.0).
+2. Raise the whole family in one update — the new core conflicts with the old
+   versions:
+
+   | Package | Version |
+   |---|---|
+   | `rasuvaeff/yii3-idempotency` | `^3.0` |
+   | `rasuvaeff/yii3-idempotency-db` | `^4.0` |
+   | `rasuvaeff/yii3-idempotency-redis` | `^2.0` |
+
+3. Replace the namespaces in application code, configuration and tests. There
+   are no class aliases.
+
+   | Before | After |
+   |---|---|
+   | `Rasuvaeff\Yii3Idempotency\*` | `Rasuvaeff\Idempotency\*` |
+   | `Rasuvaeff\Yii3IdempotencyRedis\*` | `Rasuvaeff\IdempotencyRedis\*` |
+
+   `Rasuvaeff\Yii3IdempotencyDb\*` keeps its name.
+
+Nothing else changes: the params keys, the DI keys this package binds, the
+database table and the Redis hashes are the same, and records stored before the
+upgrade are replayed after it.
+
+Two behaviour changes are described in `CHANGELOG.md`: the 409 for a handler
+that outlived its claim, and strict types for three params.
+
 # Upgrade to 2.0
 
 One breaking change in 2.0.0 requires action, plus two behaviour changes that
