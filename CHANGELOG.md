@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.0 — 2026-12-24
+
+- **Breaking: the middleware moved to `rasuvaeff/idempotency`.** Every class of this package — `IdempotencyMiddleware`, the key extractors, the scope resolvers, `IdempotencyStorage` and the rest — now lives in the framework-agnostic `rasuvaeff/idempotency` under `Rasuvaeff\Idempotency` (was `Rasuvaeff\Yii3Idempotency`). This package keeps the Yii3 config-plugin wiring and requires the new one. Replace the namespace in your code; there are no class aliases. The params key `rasuvaeff/yii3-idempotency`, its keys and the bound DI keys are unchanged, and so are stored records. `rasuvaeff/yii3-idempotency-db` 4.0 and `rasuvaeff/yii3-idempotency-redis` 2.0 must be raised in the same update. See `UPGRADE.md`.
+- **Changed (in `rasuvaeff/idempotency`):** a handler that finishes after its claim was taken over — it ran longer than the storage's claim TTL — now gets `409 Conflict` instead of its own response, so one key never answers with two different results. The storage contract changed with it (`claim()` returns a claim object); see the upgrade guide of `rasuvaeff/idempotency` if you implement `IdempotencyStorage` yourself.
+- **Changed:** `callerAttribute`, `anonymousCaller` and `scope` must be strings (or the documented `false` / `null`). A value of another type used to be cast to a string; it now throws `InvalidArgumentException` when the container builds the scope resolver.
+
 ## 2.3.3 — 2026-12-04
 
 - Fixed: when the handler returned a cacheable response but `IdempotencyStorage::store()` threw, the middleware released the claim and rethrew, so the client's retry under the same key ran the handler — and its side effects — a second time (#46). `store()` is now tried once more; if it fails again, the handler's response is returned and the claim is kept until the storage's claim deadline, the same window a crashed worker leaves. Found by a deterministic simulation (rasuvaeff/property-testing-sim) in yii3-idempotency-db.

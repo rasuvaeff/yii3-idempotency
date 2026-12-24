@@ -4,26 +4,26 @@ declare(strict_types=1);
 
 namespace Rasuvaeff\Yii3Idempotency\Tests\Integration;
 
-use Rasuvaeff\Yii3Idempotency\CompositeScopeResolver;
-use Rasuvaeff\Yii3Idempotency\HeaderIdempotencyKeyExtractor;
-use Rasuvaeff\Yii3Idempotency\IdempotencyKey;
-use Rasuvaeff\Yii3Idempotency\IdempotencyKeyExtractor;
-use Rasuvaeff\Yii3Idempotency\IdempotencyMiddleware;
-use Rasuvaeff\Yii3Idempotency\IdempotencyScopeResolver;
-use Rasuvaeff\Yii3Idempotency\IdempotencyStorage;
-use Rasuvaeff\Yii3Idempotency\InMemoryIdempotencyStorage;
-use Rasuvaeff\Yii3Idempotency\RequestAttributeScopeResolver;
-use Rasuvaeff\Yii3Idempotency\SharedKeyspaceScopeResolver;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\ServerRequest;
+use Rasuvaeff\Idempotency\CompositeScopeResolver;
+use Rasuvaeff\Idempotency\HeaderIdempotencyKeyExtractor;
+use Rasuvaeff\Idempotency\IdempotencyKey;
+use Rasuvaeff\Idempotency\IdempotencyKeyExtractor;
+use Rasuvaeff\Idempotency\IdempotencyMiddleware;
+use Rasuvaeff\Idempotency\IdempotencyScopeResolver;
+use Rasuvaeff\Idempotency\IdempotencyStorage;
+use Rasuvaeff\Idempotency\InMemoryIdempotencyStorage;
+use Rasuvaeff\Idempotency\RequestAttributeScopeResolver;
+use Rasuvaeff\Idempotency\SharedKeyspaceScopeResolver;
 use Rasuvaeff\Yii3Idempotency\Tests\FakeClock;
-use Rasuvaeff\Yii3Idempotency\Tests\FakeRequest;
-use Rasuvaeff\Yii3Idempotency\Tests\FakeResponseFactory;
 use Testo\Assert;
 use Testo\Codecov\CoversNothing;
 use Testo\Test;
 
 /**
  * Exercises the package `config/di.php`, which is covered by neither cs, psalm,
- * nor the unit suite. The core must not bind the swappable `IdempotencyStorage`
+ * nor the unit suite. The wrapper must not bind the swappable `IdempotencyStorage`
  * key — that belongs to exactly one backend package (yiisoft/config rejects
  * duplicate keys across vendor packages).
  */
@@ -80,7 +80,7 @@ final class ConfigWiringTest
 
         Assert::instanceOf($resolver, RequestAttributeScopeResolver::class);
         Assert::same(
-            $resolver->resolve(new FakeRequest(attributes: ['user' => 'alice']))->name,
+            $resolver->resolve((new ServerRequest('POST', '/'))->withAttribute('user', 'alice'))->name,
             'caller:identity:alice',
         );
     }
@@ -93,7 +93,7 @@ final class ConfigWiringTest
             'scope' => null,
         ]);
 
-        Assert::same($resolver->resolve(new FakeRequest())->name, 'caller:anonymous:guest');
+        Assert::same($resolver->resolve(new ServerRequest('POST', '/'))->name, 'caller:anonymous:guest');
     }
 
     public function scopeResolverFactoryHonoursTheSharedOptOut(): void
@@ -109,11 +109,7 @@ final class ConfigWiringTest
 
         Assert::instanceOf($resolver, CompositeScopeResolver::class);
         Assert::same(
-            $resolver->resolve(new FakeRequest(
-                method: 'POST',
-                path: '/api/orders',
-                attributes: ['user' => 'alice'],
-            ))->name,
+            $resolver->resolve((new ServerRequest('POST', '/api/orders'))->withAttribute('user', 'alice'))->name,
             '21:caller:identity:alice | 16:POST /api/orders',
         );
     }
@@ -122,7 +118,7 @@ final class ConfigWiringTest
     {
         $resolver = $this->scopeResolver(['callerAttribute' => false, 'scope' => 'orders']);
 
-        Assert::same($resolver->resolve(new FakeRequest())->name, '6:shared | 6:orders');
+        Assert::same($resolver->resolve(new ServerRequest('POST', '/'))->name, '6:shared | 6:orders');
     }
 
     public function middlewareFactoryBuildsMiddleware(): void
@@ -143,7 +139,7 @@ final class ConfigWiringTest
         $middleware = $factory(
             new HeaderIdempotencyKeyExtractor(),
             new InMemoryIdempotencyStorage($clock),
-            new FakeResponseFactory(),
+            new Psr17Factory(),
             $clock,
             new SharedKeyspaceScopeResolver(),
         );
@@ -161,7 +157,7 @@ final class ConfigWiringTest
         $middleware = $factory(
             new HeaderIdempotencyKeyExtractor(),
             new InMemoryIdempotencyStorage($clock),
-            new FakeResponseFactory(),
+            new Psr17Factory(),
             $clock,
             new SharedKeyspaceScopeResolver(),
         );
@@ -178,7 +174,7 @@ final class ConfigWiringTest
         $resolver = $this->scopeResolver(['callerAttribute' => 'user', 'scope' => null]);
 
         Assert::same(
-            $resolver->resolve(new FakeRequest(attributes: ['user' => 'alice']))
+            $resolver->resolve((new ServerRequest('POST', '/'))->withAttribute('user', 'alice'))
                 ->apply(new IdempotencyKey('key-1'))
                 ->value,
             hash('sha256', "caller:identity:alice\0key-1"),
