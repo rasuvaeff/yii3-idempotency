@@ -17,7 +17,7 @@
 ## Требования
 
 - PHP 8.3 – 8.6
-- `rasuvaeff/idempotency` ^0.1
+- `rasuvaeff/idempotency` ^1.0
 - `yiisoft/config` в приложении
 - Хранилище: `rasuvaeff/yii3-idempotency-db` или `rasuvaeff/yii3-idempotency-redis`, либо собственный биндинг `IdempotencyStorage`
 
@@ -73,7 +73,7 @@ IdempotencyMiddleware::class,
 
 `IdempotencyStorage` здесь **не** биндится: его биндит ровно один источник — пакет хранилища или приложение. Установка обоих пакетов хранилищ валит `yiisoft/config` на дублирующемся ключе, и это задуманная ошибка.
 
-У `DomainFailureRenderer` нет биндинга по умолчанию — это зона ответственности приложения, и именно его регистрация в вашем `config/common/di/*.php` включает кэширование доменных ошибок. Чтобы брать ключ из другого места, перебиндите `IdempotencyKeyExtractor`; чтобы разделять ключи по-своему — `IdempotencyScopeResolver`.
+Кэширование доменных ошибок выключено: middleware собирается без `DomainFailureRenderer`. Чтобы включить его, перебиндите `IdempotencyMiddleware` в своём `config/common/di/*.php` и передайте ему renderer **и** `DefaultFailureClassifier` с классами доменных ошибок — см. [классификацию ошибок](https://github.com/rasuvaeff/idempotency#failure-classification). Чтобы брать ключ из другого места, перебиндите `IdempotencyKeyExtractor`; чтобы разделять ключи по-своему — `IdempotencyScopeResolver`.
 
 ### Разделение по клиенту обязательно
 

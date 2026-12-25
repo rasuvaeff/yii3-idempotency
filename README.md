@@ -17,7 +17,7 @@ Yii3 config-plugin wiring for [`rasuvaeff/idempotency`](https://github.com/rasuv
 ## Requirements
 
 - PHP 8.3 – 8.6
-- `rasuvaeff/idempotency` ^0.1
+- `rasuvaeff/idempotency` ^1.0
 - `yiisoft/config` in the application
 - A storage: `rasuvaeff/yii3-idempotency-db` or `rasuvaeff/yii3-idempotency-redis`, or your own `IdempotencyStorage` binding
 
@@ -73,7 +73,7 @@ IdempotencyMiddleware::class,
 
 `IdempotencyStorage` is **not** bound here: exactly one source binds it — a storage package or the application. Installing both storage packages makes `yiisoft/config` fail on the duplicate key, which is the designed error.
 
-`DomainFailureRenderer` has no default binding — it is an application concern, and wiring one in your own `config/common/di/*.php` is what turns domain-failure caching on. To take the key from somewhere else, rebind `IdempotencyKeyExtractor`; to namespace keys your own way, rebind `IdempotencyScopeResolver`.
+Caching domain failures is off: the middleware is built without a `DomainFailureRenderer`. To turn it on, rebind `IdempotencyMiddleware` in your own `config/common/di/*.php` and pass it a renderer **and** a `DefaultFailureClassifier` with the classes that count as domain failures — see [Failure classification](https://github.com/rasuvaeff/idempotency#failure-classification). To take the key from somewhere else, rebind `IdempotencyKeyExtractor`; to namespace keys your own way, rebind `IdempotencyScopeResolver`.
 
 ### Caller scoping is mandatory
 

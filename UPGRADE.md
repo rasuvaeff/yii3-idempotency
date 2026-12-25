@@ -1,3 +1,18 @@
+# Upgrade to 3.1
+
+`composer update` moves the family together: `rasuvaeff/idempotency` 1.0, and
+`rasuvaeff/yii3-idempotency-db` 4.2 or `rasuvaeff/yii3-idempotency-redis` 2.1.
+The `params` keys do not change. What does:
+
+| If you | Then |
+|---|---|
+| set `policy` to `reject` | A request without a key still gets 400, now with a JSON body |
+| rebound `IdempotencyMiddleware` with a `DomainFailureRenderer` | **Nothing is cached until you declare the classes**: pass `failureClassifier: new DefaultFailureClassifier([PaymentDeclined::class => FailureKind::Domain])`. Every `\Exception` used to count |
+| rebound `IdempotencyKeyExtractor` to `PayloadIdempotencyKeyExtractor` | A missing key is answered 400 instead of throwing `MissingKeyException` |
+| used `ScopedIdempotencyKeyExtractor` or `new RequestAttributeScopeResolver()` without arguments | See UPGRADE.md of `rasuvaeff/idempotency` |
+
+Stored records are replayed as before.
+
 # Upgrade to 3.0
 
 The middleware moved to the framework-agnostic package `rasuvaeff/idempotency`.
