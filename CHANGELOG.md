@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0 — 2026-12-25
+
+See UPGRADE.md: the middleware comes from `rasuvaeff/idempotency` 1.0 and three of its answers changed.
+
+- Needs `rasuvaeff/idempotency` ^1.0. The `params` keys and the bindings of this package are unchanged.
+- With `policy: reject`, a request without a key is answered 400 with a JSON body (the body was empty).
+- Documentation: caching domain failures needs `IdempotencyMiddleware` rebound with a renderer and the declared classes. Binding `DomainFailureRenderer` alone never did anything, although the README said it did.
+
 ## 3.0.0 — 2026-12-24
 
 - **Breaking: the middleware moved to `rasuvaeff/idempotency`.** Every class of this package — `IdempotencyMiddleware`, the key extractors, the scope resolvers, `IdempotencyStorage` and the rest — now lives in the framework-agnostic `rasuvaeff/idempotency` under `Rasuvaeff\Idempotency` (was `Rasuvaeff\Yii3Idempotency`). This package keeps the Yii3 config-plugin wiring and requires the new one. Replace the namespace in your code; there are no class aliases. The params key `rasuvaeff/yii3-idempotency`, its keys and the bound DI keys are unchanged, and so are stored records. `rasuvaeff/yii3-idempotency-db` 4.0 and `rasuvaeff/yii3-idempotency-redis` 2.0 must be raised in the same update. See `UPGRADE.md`.

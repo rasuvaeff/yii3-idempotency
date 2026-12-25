@@ -25,7 +25,7 @@
         "php": "8.3 - 8.6",
         "psr/clock": "^1.0",
         "psr/http-factory": "^1.0",
-        "rasuvaeff/idempotency": "^0.1"
+        "rasuvaeff/idempotency": "^1.0"
     },
     "require-dev": {
         "ergebnis/composer-normalize": "^2.51",

@@ -49,5 +49,6 @@ IdempotencyMiddleware::class           // needs IdempotencyStorage, ResponseFact
 ```
 
 Rebind `IdempotencyKeyExtractor` or `IdempotencyScopeResolver` in the application to
-replace them; bind `DomainFailureRenderer` and pass it to the middleware to cache
-domain failures.
+replace them. Domain failures are not cached: to cache them, rebind
+`IdempotencyMiddleware` and pass `domainFailureRenderer` together with
+`failureClassifier: new DefaultFailureClassifier([X::class => FailureKind::Domain])`.
